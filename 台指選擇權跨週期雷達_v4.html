@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AVON 專屬台指選擇權跨週期雷達</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+        body { background-color: #f1f5f9; color: #1e293b; padding: 12px; display: flex; justify-content: center; }
+        .wrapper { width: 100%; max-width: 500px; display: flex; flex-direction: column; gap: 14px; }
+        
+        /* 頂部標題 */
+        .app-header { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .app-header h1 { font-size: 18px; font-weight: 800; color: #0f172a; letter-spacing: -0.5px; }
+        .app-header p { font-size: 11px; color: #64748b; margin-top: 4px; }
+
+        /* 卡片共用區 */
+        .card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .card-title { font-size: 13px; font-weight: 700; color: #0284c7; display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 6px; border-bottom: 2px solid #f0fdf4; }
+        .card-title span.sub { font-size: 10px; font-weight: 500; color: #94a3b8; }
+
+        /* 表單與格線 */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+        .field { margin-bottom: 10px; }
+        .field label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 4px; }
+        .input-box { width: 100%; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; font-size: 15px; font-weight: 700; color: #0f172a; text-align: center; }
+        .input-box:focus { border-color: #0284c7; background: #fff; outline: none; box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.1); }
+
+        /* 按鈕群組 */
+        .btn-row { display: flex; gap: 4px; margin-top: 4px; }
+        .btn-mini { flex: 1; background: #e2e8f0; border: none; border-radius: 6px; padding: 5px 0; font-size: 11px; font-weight: 600; color: #334155; cursor: pointer; }
+        .btn-mini:hover { background: #cbd5e1; }
+        .btn-action { background: #e0f2fe; color: #0369a1; }
+
+        /* 切換開關列 */
+        .toggle-row { display: flex; gap: 6px; margin-bottom: 10px; }
+        .btn-toggle { flex: 1; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 6px; font-size: 12px; font-weight: 600; color: #64748b; cursor: pointer; text-align: center; transition: 0.2s; }
+        .btn-toggle.active { background: #0284c7; color: #ffffff; border-color: #0284c7; box-shadow: 0 2px 4px rgba(2, 132, 199, 0.2); }
+
+        /* 警示盒 */
+        .alert-box { border-radius: 8px; padding: 10px; font-size: 11px; line-height: 1.4; margin-top: 10px; }
+        .alert-amber { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+        .alert-amber strong { color: #b45309; display: block; font-size: 12px; margin-bottom: 2px; }
+        .alert-red { background: #fff1f2; border: 1px solid #fecdd3; color: #9f1239; }
+        .alert-red strong { color: #e11d48; display: block; font-size: 12px; margin-bottom: 2px; }
+        .alert-green { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+        .alert-green strong { color: #059669; display: block; font-size: 12px; margin-bottom: 2px; }
+
+        /* 專屬 OI 籌碼區外框 */
+        .oi-card { border-color: #bae6fd; background: linear-gradient(to bottom, #ffffff, #f0f9ff); }
+        
+        /* 全新超清爽視覺跑道（絕對不遮蔽） */
+        .new-track-top { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 6px; padding: 0 2px; }
+        .new-track-box { position: relative; background: #e2e8f0; border-radius: 8px; height: 16px; display: flex; align-items: center; padding: 0 2px; margin-bottom: 8px; border: 1px solid #cbd5e1; overflow: hidden; }
+        .new-track-fill { height: 100%; background: #d97706; width: 50%; transition: width 0.3s ease; border-radius: 6px; }
+
+        /* 資訊檢視欄 */
+        .info-bar { display: flex; justify-content: space-between; font-size: 11px; color: #475569; background: rgba(255,255,255,0.7); padding: 6px 8px; border-radius: 6px; margin-bottom: 8px; border: 1px solid #e2e8f0; }
+        .oi-text { font-size: 11px; color: #334155; background: #ffffff; padding: 8px 10px; border-radius: 8px; border: 1px solid #bae6fd; line-height: 1.4; }
+
+        /* 風報比看板 */
+        .risk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+        .risk-box { padding: 10px; border-radius: 8px; text-align: center; }
+        .risk-loss { background: #fff1f2; border: 1px solid #fecdd3; }
+        .risk-profit { background: #ecfdf5; border: 1px solid #a7f3d0; }
+        .risk-ratio-box { background: #0f172a; color: #ffffff; padding: 10px; border-radius: 8px; text-align: center; margin-top: 10px; }
+        .spread-panel { display: none; margin-top: 10px; padding: 12px; border: 1px solid #bae6fd; border-radius: 10px; background: #f0f9ff; }
+        .spread-panel.show { display: block; }
+        .result-panel { margin-top: 10px; padding: 12px; border-radius: 8px; background: #f8fafc; border: 1px solid #cbd5e1; font-size: 12px; line-height: 1.65; }
+        .result-panel strong.big { font-size: 20px; color: #0369a1; }
+        .oi-suggest { margin-top: 10px; padding: 10px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; font-size: 11px; line-height: 1.6; }
+        .hint { color: #64748b; font-size: 10px; line-height: 1.5; margin-top: 4px; }
+    </style>
+</head>
+<body>
+
+    <div class="wrapper">
+        
+        <!-- 頂部標題 -->
+        <div class="app-header">
+            <h1>多週期趨勢狙擊雷達 & 風報比</h1>
+            <p>AVON 專屬台指 / 選擇權跨週期過濾與防線管理 (v3)</p>
+        </div>
+
+        <!-- 第一關：跨格局風控雷達 -->
+        <div class="card">
+            <div class="card-title">
+                <span>第一關：日線 & 5分K 趨勢雷達</span>
+                <span class="sub">跨格局過濾</span>
+            </div>
+
+            <div class="grid-2">
+                <div class="field">
+                    <label>目前現價 (點)</label>
+                    <input type="number" id="x-price" value="40173" oninput="runAll()" class="input-box">
+                    <div class="btn-row">
+                        <button onclick="plusPrice(-50)" class="btn-mini">-50</button>
+                        <button onclick="plusPrice(50)" class="btn-mini">+50</button>
+                        <button onclick="plusPrice(100)" class="btn-mini">+100</button>
+                    </div>
+                </div>
+                <div class="field">
+                    <label>當日均價線 VWAP (點)</label>
+                    <input type="number" id="x-vwap" value="40028" oninput="runAll()" class="input-box">
+                    <div class="btn-row">
+                        <button onclick="plusVwap(-20)" class="btn-mini">-20</button>
+                        <button onclick="plusVwap(20)" class="btn-mini">+20</button>
+                        <button onclick="doSync()" class="btn-mini btn-action">帶入風控</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="field">
+                <label>1. 日線大趨勢方向</label>
+                <div class="toggle-row">
+                    <button id="b-d-up" onclick="setD('up')" class="btn-toggle">🟢 日線向上</button>
+                    <button id="b-d-down" onclick="setD('down')" class="btn-toggle active">🔴 日線向下</button>
+                </div>
+            </div>
+
+            <div class="field">
+                <label>2. 5分K小趨勢結構</label>
+                <div class="toggle-row">
+                    <button id="b-5-up" onclick="set5('up')" class="btn-toggle">↗ 5分K急拉</button>
+                    <button id="b-5-flat" onclick="set5('flat')" class="btn-toggle">— 盤整糾結</button>
+                    <button id="b-5-down" onclick="set5('down')" class="btn-toggle active">↘ 向下回測</button>
+                </div>
+            </div>
+
+            <div id="alert-box" class="alert-box alert-red">
+                <strong id="alert-title">🔴 紅燈：日線向下（空方壓制）＋ 5分K向下（順勢回測）</strong>
+                <span id="alert-desc">注意：長短線結構同步向下，屬於空方主導盤勢。可尋找反彈無力時順勢偏空，嚴禁逆勢接刀！</span>
+            </div>
+        </div>
+
+
+        <!-- ✨ 選擇權 OI 籌碼邊界監控 (全新超清爽跑道，絕不遮蔽) -->
+        <div class="card oi-card">
+            <div class="card-title" style="color: #0369a1; border-color: #bae6fd;">
+                <span>🎯 選擇權 OI 籌碼邊界監控</span>
+                <span class="sub" style="color: #0284c7;">結算防線對齊</span>
+            </div>
+
+            <div class="grid-3">
+                <div class="field">
+                    <label style="color: #059669;">下檔最大OI支撐</label>
+                    <input type="number" id="x-floor" value="39500" oninput="runAll()" class="input-box" style="color: #059669;">
+                </div>
+                <div class="field">
+                    <label style="color: #dc2626;">上檔最大OI壓力</label>
+                    <input type="number" id="x-ceiling" value="41500" oninput="runAll()" class="input-box" style="color: #dc2626;">
+                </div>
+                <div class="field">
+                    <label style="color: #d97706;">全市場 P/C 比</label>
+                    <input type="number" step="0.01" id="x-pc" value="0.54" oninput="runAll()" class="input-box" style="color: #d97706;">
+                </div>
+            </div>
+
+            <div class="grid-2" style="margin-top: 4px;">
+                <div class="field">
+                    <label>ATM Call + Put 權利金總和（點）</label>
+                    <input type="number" min="0" step="0.1" id="x-atm-premium" value="120" oninput="runAll()" class="input-box">
+                </div>
+                <div class="field">
+                    <label>安全緩衝倍數</label>
+                    <select id="x-buffer-multiplier" oninput="runAll()" class="input-box">
+                        <option value="1.2">1.2 倍</option>
+                        <option value="1.3">1.3 倍</option>
+                        <option value="1.4">1.4 倍</option>
+                        <option value="1.5" selected>1.5 倍</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid-2">
+                <div class="field">
+                    <label>履約價間距（點）</label>
+                    <input type="number" min="1" step="1" id="x-strike-step" value="100" oninput="runAll()" class="input-box">
+                </div>
+                <div class="field">
+                    <label>ATM 緩衝點數</label>
+                    <input type="text" id="v-buffer-points" value="180 點" class="input-box" readonly>
+                </div>
+            </div>
+            <div id="oi-suggestion" class="oi-suggest">建議賣出腳將依 OI 邊界、ATM 權利金緩衝與履約價間距自動估算。</div>
+
+            <!-- 視覺化跑道 (完全拿掉浮動標籤，數字獨立在上方兩側) -->
+            <div class="new-track-top">
+                <span style="color: #059669;">支撐: <span id="v-floor">39500</span></span>
+                <span style="color: #dc2626;">壓力: <span id="v-ceiling">41500</span></span>
+            </div>
+            <div class="new-track-box">
+                <div id="v-bar" class="new-track-fill"></div>
+            </div>
+
+            <div class="info-bar">
+                <span>距下檔支撐: <strong id="v-dist-f" style="color: #059669;">+673 點</strong></span>
+                <span>箱型寬度: <strong style="color: #0f172a;">2,000 點</strong></span>
+                <span>距上檔壓力: <strong id="v-dist-c" style="color: #dc2626;">+1,327 點</strong></span>
+            </div>
+
+            <div id="v-oi-text" class="oi-text">
+                📌 <strong>籌碼解讀：</strong> P/C Ratio 0.54 偏低，上檔 Call 壓重。主力防守箱型上限（41500），若無力突破則以區間震盪看待。
+            </div>
+        </div>
+
+
+        <!-- 第二關：進場前風報比安全鎖 -->
+        <div class="card">
+            <div class="card-title">
+                <span>第二關：風報比安全鎖</span>
+                <span class="sub">先算好最多賠多少</span>
+            </div>
+
+            <!-- 模式選擇 (模式 A / 模式 B 選擇權價差) -->
+            <div class="toggle-row" style="margin-bottom: 12px;">
+                <button id="btn-mode-a" onclick="setMode('micro')" class="btn-toggle active">模式 A：微台期貨</button>
+                <button id="btn-mode-b" onclick="setMode('spread')" class="btn-toggle">模式 B：選擇權價差</button>
+            </div>
+
+            <div id="micro-fields">
+            <div class="grid-2">
+                <div class="field">
+                    <label>預計進場點位</label>
+                    <input type="number" id="x-entry" value="40028" oninput="runRisk()" class="input-box">
+                </div>
+                <div class="field">
+                    <label>停損點位</label>
+                    <input type="number" id="x-stop" value="40068" oninput="runRisk()" class="input-box">
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="field">
+                    <label>目標停利點位</label>
+                    <input type="number" id="x-target" value="39600" oninput="runRisk()" class="input-box">
+                </div>
+                <div class="field">
+                    <label>交易口數 (1點10元)</label>
+                    <input type="number" id="x-qty" value="1" oninput="runRisk()" class="input-box">
+                </div>
+            </div>
+
+            </div>
+
+            <div id="spread-fields" class="spread-panel">
+                <div class="field">
+                    <label>價差方向</label>
+                    <div class="toggle-row">
+                        <button id="spread-call" onclick="setSpreadType('call')" class="btn-toggle active">SC + BC（Call Credit）</button>
+                        <button id="spread-put" onclick="setSpreadType('put')" class="btn-toggle">SP + BP（Put Credit）</button>
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div class="field">
+                        <label id="short-label">賣出腳 SC 履約價</label>
+                        <input type="number" id="x-short-strike" value="41600" oninput="runRisk()" class="input-box">
+                    </div>
+                    <div class="field">
+                        <label id="long-label">買進腳 BC 履約價</label>
+                        <input type="number" id="x-long-strike" value="42000" oninput="runRisk()" class="input-box">
+                    </div>
+                </div>
+                <div class="grid-3">
+                    <div class="field">
+                        <label>收到權利金（點）</label>
+                        <input type="number" min="0" step="0.1" id="x-credit" value="120" oninput="runRisk()" class="input-box">
+                    </div>
+                    <div class="field">
+                        <label>口數</label>
+                        <input type="number" min="1" step="1" id="x-spread-qty" value="1" oninput="runRisk()" class="input-box">
+                    </div>
+                    <div class="field">
+                        <label>每點乘數（元）</label>
+                        <input type="number" min="0" step="1" id="x-option-multiplier" value="50" oninput="runRisk()" class="input-box">
+                    </div>
+                </div>
+                <div class="hint">請依實際交易商品確認每點契約乘數；此欄可自行修改。權利金以價差組合「淨收」點數輸入。</div>
+                <div id="spread-check" class="result-panel">輸入兩腳履約價與淨收權利金後，將自動檢核價差比例及最大風險。</div>
+            </div>
+
+            <div class="risk-grid">
+                <div class="risk-box risk-loss">
+                    <div style="font-size: 10px; color: #e11d48; font-weight: 600;" id="lbl-loss-title">預估最大虧損 (微台)</div>
+                    <div id="v-loss" style="font-size: 16px; font-weight: 900; color: #be123c; margin-top: 2px;">$400</div>
+                </div>
+                <div class="risk-box risk-profit">
+                    <div style="font-size: 10px; color: #059669; font-weight: 600;" id="lbl-profit-title">預估最大收益</div>
+                    <div id="v-profit" style="font-size: 16px; font-weight: 900; color: #047857; margin-top: 2px;">$4,280</div>
+                </div>
+            </div>
+
+            <div class="risk-ratio-box">
+                <div style="font-size: 10px; color: #94a3b8;">計算後風報比 (Reward / Risk)</div>
+                <div id="v-ratio" style="font-size: 20px; font-weight: 900; color: #fbbf24; margin-top: 2px;">10.70 : 1</div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        let curD = 'down';
+        let cur5 = 'down';
+        let curMode = 'micro'; // 'micro' 或 'spread'
+
+        function setD(val) {
+            curD = val;
+            document.getElementById('b-d-up').className = val === 'up' ? 'btn-toggle active' : 'btn-toggle';
+            document.getElementById('b-d-down').className = val === 'down' ? 'btn-toggle active' : 'btn-toggle';
+            refreshAlert();
+        }
+
+        function set5(val) {
+            cur5 = val;
+            ['up', 'flat', 'down'].forEach(t => {
+                document.getElementById(`b-5-${t}`).className = t === val ? 'btn-toggle active' : 'btn-toggle';
+            });
+            refreshAlert();
+        }
+
+        function refreshAlert() {
+            const box = document.getElementById('alert-box');
+            const title = document.getElementById('alert-title');
+            const desc = document.getElementById('alert-desc');
+
+            if (curD === 'down' && cur5 === 'down') {
+                box.className = "alert-box alert-red";
+                title.innerText = "🔴 紅燈：日線向下（空方壓制）＋ 5分K向下（順勢回測）";
+                desc.innerText = "注意：長短線結構同步向下，屬於空方主導盤勢。可尋找反彈無力時順勢偏空，嚴禁逆勢接刀！";
+            } else if (curD === 'down' && cur5 === 'up') {
+                box.className = "alert-box alert-amber";
+                title.innerText = "🟡 黃燈：日線向下（空方壓制）＋ 5分K向上（搶短反彈）";
+                desc.innerText = "注意：屬於大空格局中的短暫反彈，隨時可能撞上日線反壓，嚴禁抱過夜！";
+            } else if (curD === 'up' && cur5 === 'up') {
+                box.className = "alert-box alert-green";
+                title.innerText = "🟢 綠燈：日線向上 ＋ 5分K向上（雙多共振）";
+                desc.innerText = "注意：多頭主場排列，拉回即是買點，可順勢偏多操作。";
+            } else {
+                box.className = "alert-box alert-amber";
+                title.innerText = "⚖️ 盤整糾結：短線方向不明";
+                desc.innerText = "注意：目前 5分K 處於盤整糾結，建議等待帶量突破邊界再行出手。";
+            }
+        }
+
+        let spreadType = 'call';
+
+        function setMode(mode) {
+            curMode = mode;
+            document.getElementById('btn-mode-a').className = mode === 'micro' ? 'btn-toggle active' : 'btn-toggle';
+            document.getElementById('btn-mode-b').className = mode === 'spread' ? 'btn-toggle active' : 'btn-toggle';
+            document.getElementById('micro-fields').style.display = mode === 'micro' ? 'block' : 'none';
+            document.getElementById('spread-fields').classList.toggle('show', mode === 'spread');
+            runRisk();
+        }
+
+        function setSpreadType(type) {
+            spreadType = type;
+            document.getElementById('spread-call').className = type === 'call' ? 'btn-toggle active' : 'btn-toggle';
+            document.getElementById('spread-put').className = type === 'put' ? 'btn-toggle active' : 'btn-toggle';
+            document.getElementById('short-label').innerText = type === 'call' ? '賣出腳 SC 履約價' : '賣出腳 SP 履約價';
+            document.getElementById('long-label').innerText = type === 'call' ? '買進腳 BC 履約價' : '買進腳 BP 履約價';
+            runRisk();
+        }
+
+        function plusPrice(val) {
+            const el = document.getElementById('x-price');
+            el.value = parseFloat(el.value) + val;
+            runAll();
+        }
+
+        function plusVwap(val) {
+            const el = document.getElementById('x-vwap');
+            el.value = parseFloat(el.value) + val;
+            runAll();
+        }
+
+        function doSync() {
+            const vwap = parseFloat(document.getElementById('x-vwap').value) || 40028;
+            document.getElementById('x-entry').value = vwap;
+            document.getElementById('x-stop').value = vwap + 40;
+            document.getElementById('x-target').value = vwap - 428;
+            runRisk();
+        }
+
+        function runAll() {
+            const price = parseFloat(document.getElementById('x-price').value) || 0;
+            const floor = parseFloat(document.getElementById('x-floor').value) || 0;
+            const ceiling = parseFloat(document.getElementById('x-ceiling').value) || 0;
+            const pc = parseFloat(document.getElementById('x-pc').value) || 0;
+
+            document.getElementById('v-floor').innerText = floor;
+            document.getElementById('v-ceiling').innerText = ceiling;
+
+            const df = price - floor;
+            const dc = ceiling - price;
+            document.getElementById('v-dist-f').innerText = (df >= 0 ? '+' : '') + df + ' 點';
+            document.getElementById('v-dist-c').innerText = (dc >= 0 ? '+' : '') + dc + ' 點';
+
+            const span = ceiling - floor;
+            let pct = span === 0 ? 50 : ((price - floor) / span) * 100;
+            pct = Math.max(2, Math.min(98, pct));
+
+            // 更新純進度條長度，完全沒有文字遮蔽
+            document.getElementById('v-bar').style.width = pct + '%';
+
+            const txt = document.getElementById('v-oi-text');
+            if (pc < 0.7) {
+                txt.innerHTML = `📌 <strong>籌碼解讀：</strong> P/C Ratio ${pc} 偏低，上檔 Call 壓重。主力防守箱型上限（${ceiling}），若無力突破則以區間震盪看待。`;
+            } else if (pc > 1.2) {
+                txt.innerHTML = `📌 <strong>籌碼解讀：</strong> P/C Ratio ${pc} 偏高，下檔 Put 支撐強勁（${floor}）。下檔承接力道較強。`;
+            } else {
+                txt.innerHTML = `📌 <strong>籌碼解讀：</strong> P/C Ratio 處於中性區間，盤面維持在 ${floor} 與 ${ceiling} 之間進行結算箱型整理。`;
+            }
+
+            const atm = Math.max(0, parseFloat(document.getElementById('x-atm-premium').value) || 0);
+            const mult = parseFloat(document.getElementById('x-buffer-multiplier').value) || 1.5;
+            const step = Math.max(1, parseFloat(document.getElementById('x-strike-step').value) || 100);
+            const buffer = atm * mult;
+            document.getElementById('v-buffer-points').value = buffer.toFixed(1) + ' 點';
+            const upperDistance = Math.max(0, ceiling - price);
+            const lowerDistance = Math.max(0, price - floor);
+            const callOffset = Math.max(upperDistance, buffer);
+            const putOffset = Math.max(lowerDistance, buffer);
+            const suggestedSC = Math.ceil((price + callOffset + 0.000001) / step) * step;
+            const suggestedSP = Math.floor((price - putOffset - 0.000001) / step) * step;
+            document.getElementById('oi-suggestion').innerHTML =
+                `📍 <strong>OI + ATM 緩衝估算（僅供篩選，不代表保證安全）</strong><br>` +
+                `ATM 權利金緩衝：${atm.toFixed(1)} × ${mult.toFixed(1)} = <strong>${buffer.toFixed(1)} 點</strong><br>` +
+                `上檔參考距離：${upperDistance.toFixed(1)} 點；採用較大值 ${callOffset.toFixed(1)} 點 → <strong>建議 SC ≥ ${suggestedSC.toLocaleString('en-US')}</strong><br>` +
+                `下檔參考距離：${lowerDistance.toFixed(1)} 點；採用較大值 ${putOffset.toFixed(1)} 點 → <strong>建議 SP ≤ ${suggestedSP.toLocaleString('en-US')}</strong><br>` +
+                `<span class="hint">履約價依設定間距向外取整；若指數已越過 OI 邊界，請先重新確認籌碼資料。</span>`;
+        }
+
+        function runRisk() {
+            let lossVal = 0, profitVal = 0, ratio = 0;
+            if (curMode === 'micro') {
+                const entry = parseFloat(document.getElementById('x-entry').value) || 0;
+                const stop = parseFloat(document.getElementById('x-stop').value) || 0;
+                const target = parseFloat(document.getElementById('x-target').value) || 0;
+                const qty = Math.max(0, parseFloat(document.getElementById('x-qty').value) || 0);
+                const riskPts = Math.abs(entry - stop);
+                const rewardPts = Math.abs(entry - target);
+                lossVal = riskPts * 10 * qty;
+                profitVal = rewardPts * 10 * qty;
+                ratio = riskPts === 0 ? 0 : rewardPts / riskPts;
+                document.getElementById('lbl-loss-title').innerText = '預估最大虧損 (微台期貨)';
+                document.getElementById('lbl-profit-title').innerText = '預估最大收益';
+            } else {
+                const shortStrike = parseFloat(document.getElementById('x-short-strike').value);
+                const longStrike = parseFloat(document.getElementById('x-long-strike').value);
+                const credit = Math.max(0, parseFloat(document.getElementById('x-credit').value) || 0);
+                const qty = Math.max(0, parseFloat(document.getElementById('x-spread-qty').value) || 0);
+                const multiplier = Math.max(0, parseFloat(document.getElementById('x-option-multiplier').value) || 0);
+                const width = Math.abs(shortStrike - longStrike);
+                const validDirection = spreadType === 'call' ? longStrike > shortStrike : longStrike < shortStrike;
+                const valid = Number.isFinite(shortStrike) && Number.isFinite(longStrike) && width > 0 && validDirection && credit > 0 && credit < width;
+                document.getElementById('lbl-loss-title').innerText = '價差最大虧損（扣除淨收權利金）';
+                document.getElementById('lbl-profit-title').innerText = '價差最大獲利（淨收權利金）';
+                if (valid) {
+                    const creditRatio = credit / width;
+                    profitVal = credit * multiplier * qty;
+                    lossVal = (width - credit) * multiplier * qty;
+                    ratio = lossVal === 0 ? 0 : profitVal / lossVal;
+                    const buyback = credit * 0.5;
+                    const breakeven = spreadType === 'call' ? shortStrike + credit : shortStrike - credit;
+                    let status = creditRatio < 0.20
+                        ? '<span style="color:#be123c;font-weight:800">⚠ 低於20%：風報比偏低</span>'
+                        : creditRatio <= 0.30
+                            ? '<span style="color:#047857;font-weight:800">✓ 20%～30%：符合目標區間</span>'
+                            : creditRatio <= 0.35
+                                ? '<span style="color:#b45309;font-weight:800">⚠ 30%～35%：注意風險，評估是否外移</span>'
+                                : '<span style="color:#be123c;font-weight:800">⚠ 高於35%：可能伴隨較高IV／事件風險，重新評估或外移履約價</span>';
+                    document.getElementById('spread-check').innerHTML =
+                        `<strong>價差寬度：</strong>${width.toLocaleString('en-US')} 點　<strong>淨收比例：</strong>${(creditRatio*100).toFixed(1)}%<br>${status}<br>` +
+                        `<strong>50%停利買回價：</strong><span class="big">${buyback.toFixed(1)} 點</span>（淨收 ${credit.toFixed(1)} 點，買回成本降至一半）<br>` +
+                        `<strong>損益兩平點：</strong>${breakeven.toLocaleString('en-US')}<br>` +
+                        `<strong>最大獲利：</strong>${profitVal.toLocaleString('en-US',{maximumFractionDigits:0})} 元　<strong>最大虧損：</strong>${lossVal.toLocaleString('en-US',{maximumFractionDigits:0})} 元<br>` +
+                        `<span class="hint">以上未扣手續費、交易稅及滑價；停利價為目標掛單價，不保證成交。條件單請確認券商支援與觸發規則。</span>`;
+                } else {
+                    document.getElementById('spread-check').innerHTML = '<span style="color:#be123c;font-weight:800">請檢查輸入：</span>Call Credit 應為買進腳履約價高於賣出腳；Put Credit 應為買進腳履約價低於賣出腳。淨收權利金須大於0且小於價差寬度。';
+                    lossVal = 0; profitVal = 0; ratio = 0;
+                }
+            }
+            document.getElementById('v-loss').innerText = '$' + lossVal.toLocaleString('en-US', {maximumFractionDigits:0});
+            document.getElementById('v-profit').innerText = '$' + profitVal.toLocaleString('en-US', {maximumFractionDigits:0});
+            document.getElementById('v-ratio').innerText = ratio.toFixed(2) + ' : 1';
+        }
+
+        // 初始化執行
+        refreshAlert();
+        runAll();
+        setMode('micro');
+        runRisk();
+    </script>
+</body>
+</html>
